@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Live TV</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Live TV">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; background: #111; color: #fff; }
+  #player { width: 100%; background: #000; display: block; max-height: 60vh; }
+  #now { padding: 8px 12px; font-size: 15px; color: #aaa; min-height: 34px; }
+  #grid { padding: 8px; }
+  button { width: 31%; margin: 1%; padding: 18px 4px; font-size: 18px; border: 0; border-radius: 10px;
+           background: #2a6df4; color: #fff; }
+  button:active { background: #1b4fb8; }
+  .hint { padding: 12px; font-size: 13px; color: #888; }
+  a { color: #7aa7ff; }
+</style>
+</head>
+<body>
+<video id="player" controls playsinline webkit-playsinline></video>
+<div id="now">Sender wählen</div>
+<div id="grid"></div>
+<div class="hint">
+  Läuft ein Sender nicht, direkt öffnen: <a id="direct" href="#">Stream-Link</a>.
+  Sender-Adressen stehen oben in der Datei (Liste CHANNELS) und lassen sich dort tauschen.
+</div>
+<script>
+// Hier Sender eintragen/ändern. Format: [Name, HLS-Adresse]
+var CHANNELS = [
+  ["Das Erste",   "https://mcdn.daserste.de/daserste/de/master.m3u8"],
+  ["BR Süd",      "https://mcdn.br.de/br/fs/bfs_sued/hls/de/master.m3u8"],
+  ["BR Nord",     "https://mcdn.br.de/br/fs/bfs_nord/hls/de/master.m3u8"],
+  ["ARD alpha",   "https://mcdn.br.de/br/fs/ard_alpha/hls/de/master.m3u8"],
+  ["ONE",         "https://mcdn-one.ard.de/ardone/hls/master.m3u8"],
+  ["WDR",         "https://wdr-live.ard-mcdn.de/wdr/live/hls/de/master.m3u8"],
+  ["NDR",         "https://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_nds/master.m3u8"],
+  ["hr",          "https://hr-live.ard-mcdn.de/hr/live/hls/de/master.m3u8"],
+  ["rbb Berlin",  "https://rbb-hls-berlin.akamaized.net/hls/live/2017824/rbb_berlin/master.m3u8"],
+  ["ZDF",         "https://zdf-hls-15.akamaized.net/hls/live/2016498/de/high/master.m3u8"]
+];
+
+var video = document.getElementById("player");
+var now = document.getElementById("now");
+var direct = document.getElementById("direct");
+var grid = document.getElementById("grid");
+
+function play(name, url) {
+  now.textContent = name + " …";
+  direct.href = url;
+  video.src = url;
+  video.play();
+  try { localStorage.setItem("lastChannel", name); } catch (e) {}
+}
+
+video.addEventListener("error", function () {
+  now.textContent = "Fehler – Sender lässt sich nicht abspielen (Adresse evtl. geändert)";
+});
+
+for (var i = 0; i < CHANNELS.length; i++) {
+  (function (c) {
+    var b = document.createElement("button");
+    b.textContent = c[0];
+    b.onclick = function () {
+      play(c[0], c[1]);
+      video.addEventListener("playing", function once() {
+        now.textContent = c[0] + " – läuft";
+        video.removeEventListener("playing", once);
+      });
+    };
+    grid.appendChild(b);
+  })(CHANNELS[i]);
+}
+</script>
+</body>
+</html>
