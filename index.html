@@ -10,34 +10,40 @@
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; background: #111; color: #fff; }
   #top { position: -webkit-sticky; position: sticky; top: 0; z-index: 5; background: #111; }
-  #player { width: 100%; background: #000; display: block; max-height: 50vh; }
+  #player { width: 100%; background: #000; display: block; max-height: 45vh; }
   #now { padding: 6px 12px; font-size: 14px; color: #aaa; min-height: 30px; }
   #tabs { display: -webkit-flex; display: flex; }
   #tabs button { -webkit-flex: 1; flex: 1; margin: 0; border-radius: 0; padding: 14px 4px; font-size: 18px;
                  background: #222; color: #aaa; }
   #tabs button.on { background: #2a6df4; color: #fff; }
-  #grid { padding: 8px; }
   button { padding: 16px 4px; font-size: 17px; border: 0; border-radius: 10px; background: #2a6df4; color: #fff; }
   button:active { background: #1b4fb8; }
+  #grid { padding: 8px; }
   #grid button { width: 31%; margin: 1%; }
   .hint { padding: 12px; font-size: 13px; color: #888; }
   a { color: #7aa7ff; }
-  #media { display: none; padding: 8px; }
+  .pane { display: none; padding: 8px; }
+  #live { display: block; padding: 0; }
   #searchrow { display: -webkit-flex; display: flex; margin-bottom: 8px; }
   #q { -webkit-flex: 1; flex: 1; font-size: 18px; padding: 12px; border-radius: 10px; border: 0; background: #2a2a2a; color: #fff; }
   #go { margin-left: 8px; padding: 12px 18px; }
   .chips { margin-bottom: 8px; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
-  .chips .chip { display: inline-block; margin: 0 6px 6px 0; padding: 10px 14px; font-size: 15px; border-radius: 18px;
-                 background: #2a2a2a; color: #ddd; }
-  .chips .chip.on { background: #2a6df4; color: #fff; }
+  .chip { display: inline-block; margin: 0 6px 6px 0; padding: 10px 14px; font-size: 15px; border-radius: 18px;
+          background: #2a2a2a; color: #ddd; }
+  .chip.on { background: #2a6df4; color: #fff; }
   .label { font-size: 12px; color: #777; margin: 6px 2px 4px; text-transform: uppercase; }
   .item { padding: 12px 10px; border-bottom: 1px solid #262626; }
   .item:active { background: #1d1d1d; }
   .item .t { font-size: 17px; }
   .item .m { font-size: 13px; color: #999; margin-top: 3px; }
   #more { width: 100%; margin-top: 10px; background: #2a2a2a; }
-  #status { padding: 10px 2px; font-size: 14px; color: #aaa; }
+  .status { padding: 10px 4px; font-size: 14px; color: #aaa; }
   select { font-size: 15px; padding: 8px; border-radius: 8px; background: #2a2a2a; color: #fff; border: 0; }
+  .cat { margin-bottom: 6px; }
+  .cathead { width: 100%; text-align: left; padding: 16px 14px; font-size: 19px; background: #1f1f1f; border-radius: 10px; }
+  .cathead:active { background: #2a2a2a; }
+  .catbody { display: none; }
+  .qrow { padding: 4px 2px 8px; font-size: 14px; color: #aaa; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1" onerror="window.noHlsJs=true"></script>
 </head>
@@ -47,11 +53,12 @@
   <div id="now">Sender oder Sendung wählen</div>
   <div id="tabs">
     <button id="tabLive" class="on">Live</button>
-    <button id="tabMedia">Mediathek</button>
+    <button id="tabDisc">Entdecken</button>
+    <button id="tabSearch">Suche</button>
   </div>
 </div>
 
-<div id="live">
+<div id="live" class="pane">
   <div id="grid"></div>
   <div class="hint">
     Läuft ein Sender nicht, direkt öffnen: <a id="direct" href="#" target="_blank">Stream-Link</a>.<br>
@@ -59,31 +66,29 @@
   </div>
 </div>
 
-<div id="media">
-  <div id="searchrow">
-    <input id="q" type="search" placeholder="Sendung suchen, z. B. Tatort" autocapitalize="none" autocorrect="off">
-    <button id="go">Suchen</button>
-  </div>
-
-  <div class="label">Sender</div>
-  <div class="chips" id="chChannels"></div>
-
-  <div class="label">Beliebte Sendungen</div>
-  <div class="chips" id="chShows"></div>
-
-  <div class="label">Qualität
+<div id="disc" class="pane">
+  <div class="qrow">Qualität:
     <select id="quality">
       <option value="low">niedrig (schnell)</option>
       <option value="mid" selected>mittel</option>
       <option value="hd">HD</option>
     </select>
   </div>
+  <div id="cats"></div>
+  <div class="hint">Pro Kategorie die 10 neuesten Beiträge (nach Länge gefiltert, damit keine Schnipsel erscheinen).
+    Eine Rangliste „meistgesehen“ gibt es in den Daten nicht. Manche Sendungen sind nur in Deutschland abrufbar.</div>
+</div>
 
-  <div id="status"></div>
+<div id="search" class="pane">
+  <div id="searchrow">
+    <input id="q" type="search" placeholder="Sendung suchen, z. B. Tatort" autocapitalize="none" autocorrect="off">
+    <button id="go">Suchen</button>
+  </div>
+  <div class="label">Sender</div>
+  <div class="chips" id="chChannels"></div>
+  <div id="sstatus" class="status"></div>
   <div id="list"></div>
   <button id="more" style="display:none">Mehr laden</button>
-  <div class="hint">Quelle: MediathekViewWeb (Inhalte der öffentlich-rechtlichen Mediatheken).
-    Manche Sendungen sind nur in Deutschland abrufbar.</div>
 </div>
 
 <script>
@@ -110,47 +115,71 @@ var CHANNELS = [
   ["KiKA",         "https://kikageohls.akamaized.net/hls/live/2022693/livetvkika_de/master.m3u8"]
 ];
 
-// ---------- Mediathek-Menü: Sender (Anzeige, Name in der Datenbank) ----------
+// ---------- Kategorien für „Entdecken“ ----------
+// terms: Suchbegriffe (Titel/Sendereihe), min: Mindestlänge in Minuten, channel: optional nur dieser Sender
+var CATS = [
+  { name: "Spielfilme",         terms: ["Spielfilm", "Fernsehfilm", "Filme im Ersten"], min: 70 },
+  { name: "Krimi & Tatort",     terms: ["Tatort", "Polizeiruf", "Krimi"], min: 40 },
+  { name: "Serien",             terms: ["Serie", "Staffel"], min: 20 },
+  { name: "Dokumentationen",    terms: ["Dokumentation", "Doku", "Die Story"], min: 25 },
+  { name: "Wissen",             terms: ["Terra X", "Quarks", "Planet Wissen", "Wissen"], min: 15 },
+  { name: "Geschichte",         terms: ["Geschichte", "Zeitgeschichte"], min: 20 },
+  { name: "Natur & Tiere",      terms: ["Natur", "Tiere", "Wildnis"], min: 20 },
+  { name: "Reisen",             terms: ["Reise", "Unterwegs"], min: 20 },
+  { name: "Nachrichten",        terms: ["Tagesschau", "heute journal", "Tagesthemen"], min: 0 },
+  { name: "Politik & Magazine", terms: ["Panorama", "Monitor", "Frontal", "Report"], min: 15 },
+  { name: "Kultur & Musik",     terms: ["Konzert", "Kultur", "Musik"], min: 20 },
+  { name: "Comedy & Kabarett",  terms: ["Kabarett", "Comedy", "Satire"], min: 15 },
+  { name: "Sport",              terms: ["Sportschau", "Sport"], min: 10 },
+  { name: "Kinder",             terms: [""], channel: "KiKA", min: 10 },
+  { name: "Kochen & Genuss",    terms: ["Kochen", "Rezept"], min: 15 }
+];
+
+// ---------- Sender-Filter für die Suche (Anzeige, Name in der Datenbank) ----------
 var MEDIA_CHANNELS = [
   ["Alle", ""], ["ARD", "ARD"], ["ZDF", "ZDF"], ["BR", "BR"], ["WDR", "WDR"], ["NDR", "NDR"],
   ["hr", "HR"], ["MDR", "MDR"], ["SWR", "SWR"], ["rbb", "RBB"], ["3sat", "3Sat"],
   ["arte", "ARTE.DE"], ["KiKA", "KiKA"], ["phoenix", "PHOENIX"], ["ORF", "ORF"], ["SRF", "SRF"]
 ];
-// Beliebte Sendungen (Suche in der Sendereihe)
-var SHOWS = ["Tagesschau", "Tatort", "Die Sendung mit der Maus", "Terra X", "heute-journal", "heute", "Sportschau",
-  "Panorama", "Monitor", "Quarks", "Dokumentation", "Spielfilm", "Krimi", "Kabarett", "Kochen", "Reisen"];
 
 var API = "https://mediathekviewweb.de/api/query";
 var PAGE = 30;
+var BAD = /audiodeskription|geb(ä|ae)rdensprache|h(ö|oe)rfassung|trailer/i;
 
 var video = document.getElementById("player");
 var now = document.getElementById("now");
 var direct = document.getElementById("direct");
 var grid = document.getElementById("grid");
+var qualEl = document.getElementById("quality");
 var hls = null;
 var currentName = "";
+var queue = [];
+var qi = 0;
 
-function nativeHls() {
-  return video.canPlayType("application/vnd.apple.mpegurl") !== "";
-}
+function nativeHls() { return video.canPlayType("application/vnd.apple.mpegurl") !== ""; }
+function https(u) { return u ? u.replace(/^http:\/\//i, "https://") : u; }
 
-// Spielt einen Live-Stream (HLS) oder ein Video (MP4) ab
-function play(name, url) {
+// ---------- Abspielen (mit automatischem Ausweichen auf andere Qualität/Adresse) ----------
+function play(name, urls) {
   currentName = name;
-  now.textContent = name + " wird geladen …";
+  queue = (typeof urls === "string") ? [urls] : urls;
+  qi = 0;
+  startUrl();
+}
+function startUrl() {
+  var url = queue[qi];
+  now.textContent = currentName + " wird geladen …" + (qi > 0 ? " (Variante " + (qi + 1) + ")" : "");
   direct.href = url;
   if (hls) { hls.destroy(); hls = null; }
-
   var isHls = url.indexOf(".m3u8") !== -1;
   if (!isHls || nativeHls()) {
     video.src = url;
-    video.play();
+    var p = video.play();
+    if (p && p.catch) { p.catch(function () {}); }
   } else if (window.Hls && Hls.isSupported()) {
     hls = new Hls();
     hls.on(Hls.Events.ERROR, function (ev, data) {
-      if (data.fatal) {
-        now.textContent = name + ": Fehler (" + data.type + " / " + data.details + ")";
-      }
+      if (data.fatal) { now.textContent = currentName + ": Fehler (" + data.type + " / " + data.details + ")"; }
     });
     hls.loadSource(url);
     hls.attachMedia(video);
@@ -159,88 +188,37 @@ function play(name, url) {
     now.textContent = "Dieser Browser kann den Stream nicht abspielen. Bitte Safari nutzen.";
   }
 }
-
 video.addEventListener("playing", function () { now.textContent = currentName + " – läuft"; });
 video.addEventListener("error", function () {
+  if (qi + 1 < queue.length) { qi++; startUrl(); return; }
   var e = video.error;
-  var code = e ? e.code : "?";
-  now.textContent = currentName + ": Fehler (Code " + code + ") – Adresse geändert oder Sendung gesperrt (z. B. nur Deutschland)";
+  now.textContent = currentName + ": nicht abspielbar (Code " + (e ? e.code : "?") +
+    "). Evtl. nur in Deutschland verfügbar oder Datei nicht mehr vorhanden.";
 });
 
 // ---------- Live-Buttons ----------
-for (var i = 0; i < CHANNELS.length; i++) {
-  (function (c) {
-    var b = document.createElement("button");
-    b.textContent = c[0];
-    b.onclick = function () { play(c[0], c[1]); };
-    grid.appendChild(b);
-  })(CHANNELS[i]);
-}
+CHANNELS.forEach(function (c) {
+  var b = document.createElement("button");
+  b.textContent = c[0];
+  b.onclick = function () { play(c[0], c[1]); };
+  grid.appendChild(b);
+});
 
 // ---------- Tabs ----------
-var tabLive = document.getElementById("tabLive");
-var tabMedia = document.getElementById("tabMedia");
-var paneLive = document.getElementById("live");
-var paneMedia = document.getElementById("media");
+var tabs = { live: ["tabLive", "live"], disc: ["tabDisc", "disc"], search: ["tabSearch", "search"] };
 function showTab(which) {
-  var live = which === "live";
-  paneLive.style.display = live ? "block" : "none";
-  paneMedia.style.display = live ? "none" : "block";
-  tabLive.className = live ? "on" : "";
-  tabMedia.className = live ? "" : "on";
-  if (!live && !document.getElementById("list").childNodes.length) { runSearch(true); }
+  for (var k in tabs) {
+    document.getElementById(tabs[k][1]).style.display = (k === which) ? "block" : "none";
+    document.getElementById(tabs[k][0]).className = (k === which) ? "on" : "";
+  }
+  if (which === "disc" && !discStarted) { discStarted = true; toggleCat(0); }
+  if (which === "search" && !listEl.childNodes.length) { runSearch(true); }
 }
-tabLive.onclick = function () { showTab("live"); };
-tabMedia.onclick = function () { showTab("media"); };
+document.getElementById("tabLive").onclick = function () { showTab("live"); };
+document.getElementById("tabDisc").onclick = function () { showTab("disc"); };
+document.getElementById("tabSearch").onclick = function () { showTab("search"); };
 
-// ---------- Mediathek-Suche ----------
-var state = { channel: "", text: "", topic: "", offset: 0 };
-var listEl = document.getElementById("list");
-var statusEl = document.getElementById("status");
-var moreBtn = document.getElementById("more");
-var qEl = document.getElementById("q");
-var qualEl = document.getElementById("quality");
-
-function makeChips(parent, items, onPick) {
-  items.forEach(function (it) {
-    var label = typeof it === "string" ? it : it[0];
-    var el = document.createElement("span");
-    el.className = "chip";
-    el.textContent = label;
-    el.onclick = function () { onPick(it, el); };
-    parent.appendChild(el);
-  });
-}
-var chChannels = document.getElementById("chChannels");
-var chShows = document.getElementById("chShows");
-
-makeChips(chChannels, MEDIA_CHANNELS, function (it, el) {
-  state.channel = it[1];
-  markOn(chChannels, el);
-  runSearch(true);
-});
-makeChips(chShows, SHOWS, function (it, el) {
-  state.topic = it; state.text = ""; qEl.value = "";
-  markOn(chShows, el);
-  runSearch(true);
-});
-chChannels.firstChild.className = "chip on";
-
-function markOn(parent, el) {
-  for (var k = 0; k < parent.childNodes.length; k++) { parent.childNodes[k].className = "chip"; }
-  el.className = "chip on";
-}
-
-function search() {
-  state.text = qEl.value.replace(/^\s+|\s+$/g, "");
-  state.topic = "";
-  for (var k = 0; k < chShows.childNodes.length; k++) { chShows.childNodes[k].className = "chip"; }
-  runSearch(true);
-}
-document.getElementById("go").onclick = search;
-qEl.onkeydown = function (e) { if (e.keyCode === 13) { qEl.blur(); search(); } };
-moreBtn.onclick = function () { runSearch(false); };
-
+// ---------- Hilfsfunktionen für Treffer ----------
 function fmtDur(s) {
   if (!s) { return ""; }
   var m = Math.round(s / 60);
@@ -251,53 +229,140 @@ function fmtDate(ts) {
   var d = new Date(ts * 1000);
   return d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear();
 }
-function pickUrl(r) {
+// Reihenfolge der Varianten je nach gewählter Qualität; alles auf https umgestellt
+function urlsFor(r) {
   var q = qualEl.value;
-  if (q === "hd") { return r.url_video_hd || r.url_video || r.url_video_low; }
-  if (q === "low") { return r.url_video_low || r.url_video || r.url_video_hd; }
-  return r.url_video || r.url_video_hd || r.url_video_low;
+  var order = q === "hd" ? [r.url_video_hd, r.url_video, r.url_video_low]
+            : q === "low" ? [r.url_video_low, r.url_video, r.url_video_hd]
+            : [r.url_video, r.url_video_low, r.url_video_hd];
+  var out = [];
+  order.forEach(function (u) { u = https(u); if (u && out.indexOf(u) === -1) { out.push(u); } });
+  return out;
 }
-var BAD = /audiodeskription|geb(ä|ae)rdensprache|h(ö|oe)rfassung|trailer/i;
+function renderItem(r, parent) {
+  var d = document.createElement("div");
+  d.className = "item";
+  var t = document.createElement("div"); t.className = "t"; t.textContent = r.title;
+  var m = document.createElement("div"); m.className = "m";
+  m.textContent = [r.channel, r.topic, fmtDate(r.timestamp), fmtDur(r.duration)].filter(Boolean).join(" · ");
+  d.appendChild(t); d.appendChild(m);
+  d.onclick = function () { play(r.title, urlsFor(r)); };
+  parent.appendChild(d);
+}
+function apiQuery(body) {
+  return fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(function (data) { return (data && data.result && data.result.results) || []; });
+}
+
+// ---------- Entdecken: Kategorien ----------
+var discStarted = false;
+var catsEl = document.getElementById("cats");
+var catState = [];
+CATS.forEach(function (cat, idx) {
+  var wrap = document.createElement("div"); wrap.className = "cat";
+  var head = document.createElement("button"); head.className = "cathead"; head.textContent = "▸ " + cat.name;
+  var body = document.createElement("div"); body.className = "catbody";
+  head.onclick = function () { toggleCat(idx); };
+  wrap.appendChild(head); wrap.appendChild(body); catsEl.appendChild(wrap);
+  catState.push({ head: head, body: body, loaded: false, open: false });
+});
+
+function toggleCat(idx) {
+  var s = catState[idx], cat = CATS[idx];
+  s.open = !s.open;
+  s.body.style.display = s.open ? "block" : "none";
+  s.head.textContent = (s.open ? "▾ " : "▸ ") + cat.name;
+  if (s.open && !s.loaded) { s.loaded = true; loadCat(idx); }
+}
+function loadCat(idx) {
+  var s = catState[idx], cat = CATS[idx];
+  s.body.innerHTML = '<div class="status">Lade …</div>';
+  var jobs = cat.terms.map(function (term) {
+    var queries = [];
+    if (cat.channel) { queries.push({ fields: ["channel"], query: cat.channel }); }
+    if (term) { queries.push({ fields: ["title", "topic"], query: term }); }
+    var body = { queries: queries, sortBy: "timestamp", sortOrder: "desc", future: false, offset: 0, size: 15 };
+    if (cat.min) { body.duration_min = cat.min * 60; }
+    return apiQuery(body).catch(function () { return []; });
+  });
+  Promise.all(jobs).then(function (lists) {
+    var seen = {}, all = [];
+    lists.forEach(function (l) {
+      l.forEach(function (r) {
+        var key = r.id || r.url_video;
+        if (seen[key]) { return; }
+        seen[key] = true;
+        if (BAD.test(r.title || "")) { return; }
+        if (cat.min && r.duration && r.duration < cat.min * 60) { return; }
+        if (!urlsFor(r).length) { return; }
+        all.push(r);
+      });
+    });
+    all.sort(function (a, b) { return (b.timestamp || 0) - (a.timestamp || 0); });
+    s.body.innerHTML = "";
+    if (!all.length) {
+      s.body.innerHTML = '<div class="status">Nichts gefunden (oder Abfrage blockiert).</div>';
+      s.loaded = false;
+      return;
+    }
+    all.slice(0, 10).forEach(function (r) { renderItem(r, s.body); });
+  }).catch(function (err) {
+    s.body.innerHTML = '<div class="status">Fehler: ' + err + '</div>';
+    s.loaded = false;
+  });
+}
+
+// ---------- Suche ----------
+var state = { channel: "", text: "", offset: 0 };
+var listEl = document.getElementById("list");
+var statusEl = document.getElementById("sstatus");
+var moreBtn = document.getElementById("more");
+var qEl = document.getElementById("q");
+var chChannels = document.getElementById("chChannels");
+
+MEDIA_CHANNELS.forEach(function (it, i) {
+  var el = document.createElement("span");
+  el.className = "chip" + (i === 0 ? " on" : "");
+  el.textContent = it[0];
+  el.onclick = function () {
+    for (var k = 0; k < chChannels.childNodes.length; k++) { chChannels.childNodes[k].className = "chip"; }
+    el.className = "chip on";
+    state.channel = it[1];
+    runSearch(true);
+  };
+  chChannels.appendChild(el);
+});
+
+function search() { state.text = qEl.value.replace(/^\s+|\s+$/g, ""); runSearch(true); }
+document.getElementById("go").onclick = search;
+qEl.onkeydown = function (e) { if (e.keyCode === 13) { qEl.blur(); search(); } };
+moreBtn.onclick = function () { runSearch(false); };
 
 function runSearch(reset) {
   if (reset) { state.offset = 0; listEl.innerHTML = ""; }
   statusEl.textContent = "Lade …";
   moreBtn.style.display = "none";
-
   var queries = [];
   if (state.channel) { queries.push({ fields: ["channel"], query: state.channel }); }
-  if (state.topic) { queries.push({ fields: ["topic"], query: state.topic }); }
   if (state.text) { queries.push({ fields: ["title", "topic"], query: state.text }); }
-
-  var body = { queries: queries, sortBy: "timestamp", sortOrder: "desc", future: false,
-               offset: state.offset, size: PAGE };
-
-  fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })
-    .then(function (r) { return r.json(); })
-    .then(function (data) {
-      var res = (data && data.result && data.result.results) || [];
+  apiQuery({ queries: queries, sortBy: "timestamp", sortOrder: "desc", future: false,
+             offset: state.offset, size: PAGE })
+    .then(function (res) {
       state.offset += res.length;
-      var shown = 0;
       res.forEach(function (r) {
-        if (BAD.test(r.title || "")) { return; }
-        if (!pickUrl(r)) { return; }
-        shown++;
-        var d = document.createElement("div");
-        d.className = "item";
-        var t = document.createElement("div"); t.className = "t"; t.textContent = r.title;
-        var m = document.createElement("div"); m.className = "m";
-        m.textContent = [r.channel, r.topic, fmtDate(r.timestamp), fmtDur(r.duration)].filter(Boolean).join(" · ");
-        d.appendChild(t); d.appendChild(m);
-        d.onclick = function () { play(r.title, pickUrl(r)); };
-        listEl.appendChild(d);
+        if (BAD.test(r.title || "") || !urlsFor(r).length) { return; }
+        renderItem(r, listEl);
       });
       statusEl.textContent = listEl.childNodes.length ? "" : "Nichts gefunden.";
       if (res.length >= PAGE) { moreBtn.style.display = "block"; }
     })
     .catch(function (err) {
-      statusEl.textContent = "Suche nicht möglich (" + err + "). Eventuell blockiert der Browser die Abfrage oder die Schnittstelle ist gerade nicht erreichbar.";
+      statusEl.textContent = "Suche nicht möglich (" + err + "). Eventuell blockiert der Browser die Abfrage.";
     });
 }
+
+showTab("live");
 </script>
 </body>
 </html>
