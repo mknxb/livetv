@@ -2,34 +2,92 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<title>Live TV</title>
+<title>Live TV &amp; Mediathek</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Live TV">
+<meta name="apple-mobile-web-app-title" content="TV">
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font-family: -apple-system, Helvetica, Arial, sans-serif; background: #111; color: #fff; }
-  #player { width: 100%; background: #000; display: block; max-height: 60vh; }
-  #now { padding: 8px 12px; font-size: 15px; color: #aaa; min-height: 34px; }
+  #top { position: -webkit-sticky; position: sticky; top: 0; z-index: 5; background: #111; }
+  #player { width: 100%; background: #000; display: block; max-height: 50vh; }
+  #now { padding: 6px 12px; font-size: 14px; color: #aaa; min-height: 30px; }
+  #tabs { display: -webkit-flex; display: flex; }
+  #tabs button { -webkit-flex: 1; flex: 1; margin: 0; border-radius: 0; padding: 14px 4px; font-size: 18px;
+                 background: #222; color: #aaa; }
+  #tabs button.on { background: #2a6df4; color: #fff; }
   #grid { padding: 8px; }
-  button { width: 31%; margin: 1%; padding: 18px 4px; font-size: 18px; border: 0; border-radius: 10px;
-           background: #2a6df4; color: #fff; }
+  button { padding: 16px 4px; font-size: 17px; border: 0; border-radius: 10px; background: #2a6df4; color: #fff; }
   button:active { background: #1b4fb8; }
+  #grid button { width: 31%; margin: 1%; }
   .hint { padding: 12px; font-size: 13px; color: #888; }
   a { color: #7aa7ff; }
+  #media { display: none; padding: 8px; }
+  #searchrow { display: -webkit-flex; display: flex; margin-bottom: 8px; }
+  #q { -webkit-flex: 1; flex: 1; font-size: 18px; padding: 12px; border-radius: 10px; border: 0; background: #2a2a2a; color: #fff; }
+  #go { margin-left: 8px; padding: 12px 18px; }
+  .chips { margin-bottom: 8px; overflow-x: auto; white-space: nowrap; -webkit-overflow-scrolling: touch; }
+  .chips .chip { display: inline-block; margin: 0 6px 6px 0; padding: 10px 14px; font-size: 15px; border-radius: 18px;
+                 background: #2a2a2a; color: #ddd; }
+  .chips .chip.on { background: #2a6df4; color: #fff; }
+  .label { font-size: 12px; color: #777; margin: 6px 2px 4px; text-transform: uppercase; }
+  .item { padding: 12px 10px; border-bottom: 1px solid #262626; }
+  .item:active { background: #1d1d1d; }
+  .item .t { font-size: 17px; }
+  .item .m { font-size: 13px; color: #999; margin-top: 3px; }
+  #more { width: 100%; margin-top: 10px; background: #2a2a2a; }
+  #status { padding: 10px 2px; font-size: 14px; color: #aaa; }
+  select { font-size: 15px; padding: 8px; border-radius: 8px; background: #2a2a2a; color: #fff; border: 0; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1" onerror="window.noHlsJs=true"></script>
 </head>
 <body>
-<video id="player" controls playsinline webkit-playsinline></video>
-<div id="now">Sender wählen</div>
-<div id="grid"></div>
-<div class="hint">
-  Läuft ein Sender nicht, direkt öffnen: <a id="direct" href="#" target="_blank">Stream-Link</a>.<br>
-  Sender-Adressen stehen oben in der Datei (Liste CHANNELS) und lassen sich dort tauschen.
+<div id="top">
+  <video id="player" controls playsinline webkit-playsinline></video>
+  <div id="now">Sender oder Sendung wählen</div>
+  <div id="tabs">
+    <button id="tabLive" class="on">Live</button>
+    <button id="tabMedia">Mediathek</button>
+  </div>
 </div>
+
+<div id="live">
+  <div id="grid"></div>
+  <div class="hint">
+    Läuft ein Sender nicht, direkt öffnen: <a id="direct" href="#" target="_blank">Stream-Link</a>.<br>
+    Sender-Adressen stehen oben in der Datei (Liste CHANNELS).
+  </div>
+</div>
+
+<div id="media">
+  <div id="searchrow">
+    <input id="q" type="search" placeholder="Sendung suchen, z. B. Tatort" autocapitalize="none" autocorrect="off">
+    <button id="go">Suchen</button>
+  </div>
+
+  <div class="label">Sender</div>
+  <div class="chips" id="chChannels"></div>
+
+  <div class="label">Beliebte Sendungen</div>
+  <div class="chips" id="chShows"></div>
+
+  <div class="label">Qualität
+    <select id="quality">
+      <option value="low">niedrig (schnell)</option>
+      <option value="mid" selected>mittel</option>
+      <option value="hd">HD</option>
+    </select>
+  </div>
+
+  <div id="status"></div>
+  <div id="list"></div>
+  <button id="more" style="display:none">Mehr laden</button>
+  <div class="hint">Quelle: MediathekViewWeb (Inhalte der öffentlich-rechtlichen Mediatheken).
+    Manche Sendungen sind nur in Deutschland abrufbar.</div>
+</div>
+
 <script>
-// Hier Sender eintragen/ändern. Format: [Name, HLS-Adresse]
+// ---------- Live-Sender: hier eintragen/ändern. Format: [Name, HLS-Adresse] ----------
 var CHANNELS = [
   ["Das Erste",    "https://daserste-live.ard-mcdn.de/daserste/live/hls/de/master.m3u8"],
   ["tagesschau24", "https://tagesschau.akamaized.net/hls/live/2020117/tagesschau/tagesschau_3/master.m3u8"],
@@ -52,6 +110,19 @@ var CHANNELS = [
   ["KiKA",         "https://kikageohls.akamaized.net/hls/live/2022693/livetvkika_de/master.m3u8"]
 ];
 
+// ---------- Mediathek-Menü: Sender (Anzeige, Name in der Datenbank) ----------
+var MEDIA_CHANNELS = [
+  ["Alle", ""], ["ARD", "ARD"], ["ZDF", "ZDF"], ["BR", "BR"], ["WDR", "WDR"], ["NDR", "NDR"],
+  ["hr", "HR"], ["MDR", "MDR"], ["SWR", "SWR"], ["rbb", "RBB"], ["3sat", "3Sat"],
+  ["arte", "ARTE.DE"], ["KiKA", "KiKA"], ["phoenix", "PHOENIX"], ["ORF", "ORF"], ["SRF", "SRF"]
+];
+// Beliebte Sendungen (Suche in der Sendereihe)
+var SHOWS = ["Tagesschau", "Tatort", "Die Sendung mit der Maus", "Terra X", "heute-journal", "heute", "Sportschau",
+  "Panorama", "Monitor", "Quarks", "Dokumentation", "Spielfilm", "Krimi", "Kabarett", "Kochen", "Reisen"];
+
+var API = "https://mediathekviewweb.de/api/query";
+var PAGE = 30;
+
 var video = document.getElementById("player");
 var now = document.getElementById("now");
 var direct = document.getElementById("direct");
@@ -63,18 +134,18 @@ function nativeHls() {
   return video.canPlayType("application/vnd.apple.mpegurl") !== "";
 }
 
+// Spielt einen Live-Stream (HLS) oder ein Video (MP4) ab
 function play(name, url) {
   currentName = name;
   now.textContent = name + " wird geladen …";
   direct.href = url;
   if (hls) { hls.destroy(); hls = null; }
 
-  if (nativeHls()) {
-    // Safari / iPad: spielt HLS selbst ab
+  var isHls = url.indexOf(".m3u8") !== -1;
+  if (!isHls || nativeHls()) {
     video.src = url;
     video.play();
   } else if (window.Hls && Hls.isSupported()) {
-    // Chrome / Firefox / Edge: Hilfsbibliothek hls.js
     hls = new Hls();
     hls.on(Hls.Events.ERROR, function (ev, data) {
       if (data.fatal) {
@@ -89,15 +160,14 @@ function play(name, url) {
   }
 }
 
-video.addEventListener("playing", function () {
-  now.textContent = currentName + " – läuft";
-});
+video.addEventListener("playing", function () { now.textContent = currentName + " – läuft"; });
 video.addEventListener("error", function () {
   var e = video.error;
   var code = e ? e.code : "?";
-  now.textContent = currentName + ": Fehler (Code " + code + ") – Adresse evtl. geändert oder Sender gesperrt";
+  now.textContent = currentName + ": Fehler (Code " + code + ") – Adresse geändert oder Sendung gesperrt (z. B. nur Deutschland)";
 });
 
+// ---------- Live-Buttons ----------
 for (var i = 0; i < CHANNELS.length; i++) {
   (function (c) {
     var b = document.createElement("button");
@@ -105,6 +175,128 @@ for (var i = 0; i < CHANNELS.length; i++) {
     b.onclick = function () { play(c[0], c[1]); };
     grid.appendChild(b);
   })(CHANNELS[i]);
+}
+
+// ---------- Tabs ----------
+var tabLive = document.getElementById("tabLive");
+var tabMedia = document.getElementById("tabMedia");
+var paneLive = document.getElementById("live");
+var paneMedia = document.getElementById("media");
+function showTab(which) {
+  var live = which === "live";
+  paneLive.style.display = live ? "block" : "none";
+  paneMedia.style.display = live ? "none" : "block";
+  tabLive.className = live ? "on" : "";
+  tabMedia.className = live ? "" : "on";
+  if (!live && !document.getElementById("list").childNodes.length) { runSearch(true); }
+}
+tabLive.onclick = function () { showTab("live"); };
+tabMedia.onclick = function () { showTab("media"); };
+
+// ---------- Mediathek-Suche ----------
+var state = { channel: "", text: "", topic: "", offset: 0 };
+var listEl = document.getElementById("list");
+var statusEl = document.getElementById("status");
+var moreBtn = document.getElementById("more");
+var qEl = document.getElementById("q");
+var qualEl = document.getElementById("quality");
+
+function makeChips(parent, items, onPick) {
+  items.forEach(function (it) {
+    var label = typeof it === "string" ? it : it[0];
+    var el = document.createElement("span");
+    el.className = "chip";
+    el.textContent = label;
+    el.onclick = function () { onPick(it, el); };
+    parent.appendChild(el);
+  });
+}
+var chChannels = document.getElementById("chChannels");
+var chShows = document.getElementById("chShows");
+
+makeChips(chChannels, MEDIA_CHANNELS, function (it, el) {
+  state.channel = it[1];
+  markOn(chChannels, el);
+  runSearch(true);
+});
+makeChips(chShows, SHOWS, function (it, el) {
+  state.topic = it; state.text = ""; qEl.value = "";
+  markOn(chShows, el);
+  runSearch(true);
+});
+chChannels.firstChild.className = "chip on";
+
+function markOn(parent, el) {
+  for (var k = 0; k < parent.childNodes.length; k++) { parent.childNodes[k].className = "chip"; }
+  el.className = "chip on";
+}
+
+function search() {
+  state.text = qEl.value.replace(/^\s+|\s+$/g, "");
+  state.topic = "";
+  for (var k = 0; k < chShows.childNodes.length; k++) { chShows.childNodes[k].className = "chip"; }
+  runSearch(true);
+}
+document.getElementById("go").onclick = search;
+qEl.onkeydown = function (e) { if (e.keyCode === 13) { qEl.blur(); search(); } };
+moreBtn.onclick = function () { runSearch(false); };
+
+function fmtDur(s) {
+  if (!s) { return ""; }
+  var m = Math.round(s / 60);
+  return m >= 60 ? Math.floor(m / 60) + " Std " + (m % 60) + " Min" : m + " Min";
+}
+function fmtDate(ts) {
+  if (!ts) { return ""; }
+  var d = new Date(ts * 1000);
+  return d.getDate() + "." + (d.getMonth() + 1) + "." + d.getFullYear();
+}
+function pickUrl(r) {
+  var q = qualEl.value;
+  if (q === "hd") { return r.url_video_hd || r.url_video || r.url_video_low; }
+  if (q === "low") { return r.url_video_low || r.url_video || r.url_video_hd; }
+  return r.url_video || r.url_video_hd || r.url_video_low;
+}
+var BAD = /audiodeskription|geb(ä|ae)rdensprache|h(ö|oe)rfassung|trailer/i;
+
+function runSearch(reset) {
+  if (reset) { state.offset = 0; listEl.innerHTML = ""; }
+  statusEl.textContent = "Lade …";
+  moreBtn.style.display = "none";
+
+  var queries = [];
+  if (state.channel) { queries.push({ fields: ["channel"], query: state.channel }); }
+  if (state.topic) { queries.push({ fields: ["topic"], query: state.topic }); }
+  if (state.text) { queries.push({ fields: ["title", "topic"], query: state.text }); }
+
+  var body = { queries: queries, sortBy: "timestamp", sortOrder: "desc", future: false,
+               offset: state.offset, size: PAGE };
+
+  fetch(API, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      var res = (data && data.result && data.result.results) || [];
+      state.offset += res.length;
+      var shown = 0;
+      res.forEach(function (r) {
+        if (BAD.test(r.title || "")) { return; }
+        if (!pickUrl(r)) { return; }
+        shown++;
+        var d = document.createElement("div");
+        d.className = "item";
+        var t = document.createElement("div"); t.className = "t"; t.textContent = r.title;
+        var m = document.createElement("div"); m.className = "m";
+        m.textContent = [r.channel, r.topic, fmtDate(r.timestamp), fmtDur(r.duration)].filter(Boolean).join(" · ");
+        d.appendChild(t); d.appendChild(m);
+        d.onclick = function () { play(r.title, pickUrl(r)); };
+        listEl.appendChild(d);
+      });
+      statusEl.textContent = listEl.childNodes.length ? "" : "Nichts gefunden.";
+      if (res.length >= PAGE) { moreBtn.style.display = "block"; }
+    })
+    .catch(function (err) {
+      statusEl.textContent = "Suche nicht möglich (" + err + "). Eventuell blockiert der Browser die Abfrage oder die Schnittstelle ist gerade nicht erreichbar.";
+    });
 }
 </script>
 </body>
