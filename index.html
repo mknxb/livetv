@@ -191,9 +191,12 @@ function startUrl() {
 video.addEventListener("playing", function () { now.textContent = currentName + " – läuft"; });
 video.addEventListener("error", function () {
   if (qi + 1 < queue.length) { qi++; startUrl(); return; }
-  var e = video.error;
-  now.textContent = currentName + ": nicht abspielbar (Code " + (e ? e.code : "?") +
-    "). Evtl. nur in Deutschland verfügbar oder Datei nicht mehr vorhanden.";
+  var e = video.error, u = queue[queue.length - 1] || "", host = "";
+  try { host = u.split("/")[2] || ""; } catch (x) {}
+  now.textContent = currentName + ": nicht abspielbar (Code " + (e ? e.code : "?") + ", Server " + host + "). ";
+  var a = document.createElement("a");
+  a.href = u; a.target = "_blank"; a.textContent = "Datei direkt öffnen";
+  now.appendChild(a);
 });
 
 // ---------- Live-Buttons ----------
